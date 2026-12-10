@@ -1499,6 +1499,12 @@ class Investor extends CI_Controller
 					'description' => "India's Certified Sports Collectibles Brand. Official India licensing partner of the Argentine Football Association (AFA), with hand-signed collectibles from Messi and Argentina's 2022 World Cup-winning squad. ₹1.10 Cr lifetime sales in about 10 months, including ₹65 L+ from the AFA collection in its first 3 months. Now scaling officially licensed football and cricket collectibles, backed by an ownership registry and a collector resale marketplace. Indian cricketer Arshdeep Singh is a strategic partner.",
 					'aif_amount' => "₹3,00,000",
 					'show_direct_cap' => 1
+				],
+				'KIWI Kisan Window' => [
+					'category' => "Consumer / D2C, Foods and Beverages (Spices and Staples)",
+					'description' => "Clean-label spices, from Indian farms to Indian kitchens. Building India's trusted clean-label spice brand, from farm-gate sourcing to stone-ground spices, with a lab report for every spice.",
+					'aif_amount' => "₹3,00,000",
+					'show_direct_cap' => 1
 				]
 			];
 
