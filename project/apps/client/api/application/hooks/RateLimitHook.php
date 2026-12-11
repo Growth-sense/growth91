@@ -99,12 +99,12 @@ class RateLimitHook {
         }
 
         if ($isLogin) {
-            // Daily cap: 10 requests per day (86400000 ms)
+            // Daily cap: 20 requests per day (86400000 ms)
             $CI->ratelimiter->check(array(
                 'prefix'   => 'login_day',
                 'windowMs' => 86400000,
-                'max'      => 10,
-                'message'  => 'Daily login attempt limit reached (10 per day). Please try again tomorrow.'
+                'max'      => 20,
+                'message'  => 'Daily login attempt limit reached (20 per day). Please try again tomorrow.'
             ));
 
             // Short burst limit: 1 request per 10 seconds
