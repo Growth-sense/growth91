@@ -853,9 +853,13 @@ class WebHeader extends Component {
                   >
                     <img
                       src="/web/growth91LOGO (4).png"
-                      width="116"
-                      alt="img"
-                      style={{ marginLeft: "26px" }}
+                      alt="Growth91"
+                      style={{
+                        marginLeft: "26px",
+                        height: "52px",
+                        width: "auto",
+                        objectFit: "contain",
+                      }}
                     />
                   </a>
                 </div>

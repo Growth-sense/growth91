@@ -776,8 +776,8 @@ class NewWebHeader extends Component {
                         <img src="/web/white-logo.png" width="116" alt="img" />
                         <img
                           src="/web/growth91LOGO (4).png"
-                          width="116"
-                          alt="img"
+                          alt="Growth91"
+                          style={{ height: "54px", width: "auto", objectFit: "contain" }}
                         />
                       </Link>
                       <div

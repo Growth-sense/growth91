@@ -852,9 +852,13 @@ class WebHeadernew extends Component {
                   >
                     <img
                       src="/web/growth91LOGO (4).png"
-                      width="116"
-                      alt="img"
-                      style={{ marginLeft: "26px" }}
+                      alt="Growth91"
+                      style={{
+                        marginLeft: "26px",
+                        height: "52px",
+                        width: "auto",
+                        objectFit: "contain",
+                      }}
                     />
                   </a>
                 </div>
@@ -871,7 +875,11 @@ class WebHeadernew extends Component {
                                 <div class="menu-logo">
                                     <a href="index.php">
                                         <img src="/web/white-logo.png" width="116" alt="img"/>
-                                        <img src="/web/growth91LOGO (4).png" width="116" alt="img"/>
+                                        <img
+                                          src="/web/growth91LOGO (4).png"
+                                          alt="Growth91"
+                                          style={{ height: "54px", width: "auto", objectFit: "contain" }}
+                                        />
                                     </a>
                                     <div class="menu-bar open-menu">
                                         {/* <!-- <i class="fa-solid fa-bars"></i> --> */}
