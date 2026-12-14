@@ -143,8 +143,12 @@ class FounderRegistration extends Component {
     // }
 
     let { num1 } = this.state;
-    let SUMOFOTP = num1;
-    if (this.state.otp == SUMOFOTP) {
+    let SUMOFOTP = (num1 || "").toString().trim();
+    if (!SUMOFOTP) {
+      message.warning("Please enter OTP.");
+      return;
+    }
+    if (String(this.state.otp) === SUMOFOTP) {
       message.success("Email is verified successfully.");
       this.setState({ email_verified: true });
       // this.setState({screen2:true,screen1:false,otpscreen:false});
@@ -256,19 +260,25 @@ class FounderRegistration extends Component {
       category: "Founder SignUp",
       action: "SignUp button clicked.",
     });
-    if (!this.state.first_name) {
+    if (!this.state.first_name.trim()) {
       message.error("Please enter your first name");
       return;
-    } else if (!this.state.last_name) {
+    } else if (!this.state.last_name.trim()) {
       message.error("Please enter your last name.");
       return;
-    } else if (!this.state.email) {
+    } else if (!this.state.email.trim()) {
       message.error("Please enter your email.");
       return;
-    } else if (this.state.phone.length != "10") {
+    } else if (!/^\d{10}$/.test(this.state.phone.trim())) {
       message.error("Invalid mobile.");
       return;
-    } else if (!this.state.companyName) {
+    } else if (!this.state.verfied) {
+      message.error("Please verify mobile number.");
+      return;
+    } else if (!this.state.email_verified) {
+      message.error("Please verify email.");
+      return;
+    } else if (!this.state.companyName.trim()) {
       message.error("Please Enter your Company Name");
       return false;
     }
@@ -341,6 +351,8 @@ class FounderRegistration extends Component {
         this.setState({ loading: false });
         window.location.assign("/Signup");
       }
+    }).catch(() => {
+      this.setState({ loading: false });
     });
   };
   //end function
@@ -389,7 +401,7 @@ class FounderRegistration extends Component {
     $("#num6").focus();
   };
   handleChangePhoneNo = (e) => {
-    this.setState({ phone: e.target.value });
+    this.setState({ phone: e.target.value, verfied: false });
   };
   sendotptomobile = () => {
     ReactGA.event({
@@ -426,7 +438,12 @@ class FounderRegistration extends Component {
       category: "Founder SignUp",
       action: "Verify Mobile OTP",
     });
-    if (this.state.mobile_no_otp == this.state.mobileotp) {
+    const enteredOtp = (this.state.mobile_no_otp || "").toString().trim();
+    if (!enteredOtp) {
+      message.warning("Please enter OTP.");
+      return;
+    }
+    if (String(this.state.mobileotp) === enteredOtp) {
       message.success("Mobile number is verified successfully.");
       this.setState({ verfied: true });
     } else {
@@ -491,6 +508,7 @@ class FounderRegistration extends Component {
   //end
 
   render() {
+    const isVerified = this.state.verfied && this.state.email_verified;
     return (
       <div style={{ display: this.state.show_data }}>
         <section className="signup-section" style={{ marginTop: 5, paddingTop: 0}}>
@@ -590,6 +608,7 @@ class FounderRegistration extends Component {
                                       onChange={(e) => {
                                         this.setState({
                                           phone: e.target.value,
+                                          verfied: false,
                                         });
                                       }}
                                       readOnly={this.state.istimerstarted2}
@@ -722,10 +741,9 @@ class FounderRegistration extends Component {
                                     Email <span className="text-danger">*</span>
                                   </label>
                                   <input
-                                    type="tel"
-                                    name="num1"
+                                    type="email"
+                                    name="email"
                                     className="form-input-field"
-                                    onChange={(e) => this.onChangeNum1(e)}
                                     value={this.state.email.trim()}
                                     disabled={true}
                                   />
@@ -736,13 +754,15 @@ class FounderRegistration extends Component {
                                     Email <span className="text-danger">*</span>
                                   </label>
                                   <input
-                                    type="tel"
-                                    name="num1"
+                                    type="email"
+                                    name="email"
                                     className="form-input-field"
-                                    // onChange={(e) => this.onChangeNum1(e)}
                                     value={this.state.email.trim()}
                                     onChange={(e) => {
-                                      this.setState({ num1: e.target.value });
+                                      this.setState({
+                                        email: e.target.value,
+                                        email_verified: false,
+                                      });
                                     }}
                                     readOnly={this.state.istimerstarted}
                                   />
@@ -870,9 +890,14 @@ class FounderRegistration extends Component {
                           </div>
                         </div>
                         <button
+                          style={{
+                            opacity: !isVerified || this.state.loading ? 0.6 : 1,
+                            cursor: !isVerified || this.state.loading ? "not-allowed" : "pointer",
+                          }}
                           onClick={this.register}
                           type="button"
                           className="login-button"
+                          disabled={!isVerified || this.state.loading}
                         >
                           Sign up
                         </button>
