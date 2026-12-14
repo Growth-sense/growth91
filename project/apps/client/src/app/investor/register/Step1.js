@@ -179,7 +179,7 @@ class Step1 extends Component {
       country_code: this.state.typeofmember == "Indian Resident" ? "" : this.state.country_code,
     };
 
-    // this.setState({loading:true});
+    this.setState({ loading: true });
     Bridge.investor.register(params).then((result) => {
       if (result.status == 1) {
         message.success(result.message);
@@ -222,6 +222,8 @@ class Step1 extends Component {
         message.error(result.message);
         this.setState({ loading: false });
       }
+    }).catch(() => {
+      this.setState({ loading: false });
     });
   };
   handleChange = (e) => {
@@ -308,8 +310,12 @@ class Step1 extends Component {
     // }
 
     let { num1 } = this.state;
-    let SUMOFOTP = num1;
-    if (this.state.otp == SUMOFOTP) {
+    let SUMOFOTP = (num1 || "").toString().trim();
+    if (!SUMOFOTP) {
+      message.warning("Please enter OTP.");
+      return;
+    }
+    if (String(this.state.otp) === SUMOFOTP) {
       message.success("Email is verified successfully.");
       this.setState({ email_verified: true });
     } else {
@@ -498,7 +504,7 @@ class Step1 extends Component {
     this.setState({ refferal_code: value }, () => this.check_refferal_code());
   };
   handleChangePhoneNo = (e) => {
-    this.setState({ phone: e.target.value });
+    this.setState({ phone: e.target.value, verfied: false });
   };
   sendotptomobile = () => {
     ReactGA.event({
@@ -540,7 +546,12 @@ class Step1 extends Component {
       category: "Investor SignUp",
       action: "Verify Mobile OTP",
     });
-    if (this.state.mobile_no_otp == this.state.mobileotp) {
+    const enteredOtp = (this.state.mobile_no_otp || "").toString().trim();
+    if (!enteredOtp) {
+      message.warning("Please enter OTP.");
+      return;
+    }
+    if (String(this.state.mobileotp) === enteredOtp) {
       message.success("Mobile Number is verified successfully.");
       this.setState({ verfied: true });
     } else {
@@ -553,12 +564,9 @@ class Step1 extends Component {
       category: "Investor SignUp",
       action: "Resend Mobile OTP",
     });
-    // let otp=this.generateOTP();
-    let otp;
-    if (this.state.mobileotp.length == 6) {
-      Number(this.state.mobileotp).toFixed();
-    }
-    // this.setState({mobileotp:otp});
+    let otp = this.generateOTP();
+    otp = otp.length == 6 ? Number(otp).toFixed() : "144255";
+    this.setState({ mobileotp: otp });
     if (this.state.phone.length != 10) {
       message.warning("Mobile number is required.");
       return;
@@ -616,7 +624,15 @@ class Step1 extends Component {
     });
 
     console.log("memberstype", e.target.value);
-    this.setState({ typeofmember: e.target.value });
+    const nextType = e.target.value;
+    if (nextType !== this.state.typeofmember) {
+      this.setState({
+        typeofmember: nextType,
+        verfied: false,
+        otpsent: false,
+        mobile_no_otp: "",
+      });
+    }
   };
   onSearch = (value) => {
     console.log("search:", value);
@@ -629,6 +645,10 @@ class Step1 extends Component {
     // console.log('millsieconds',milliseconds);
   };
   render() {
+    const isVerified =
+      this.state.typeofmember === "Indian Resident"
+        ? this.state.verfied && this.state.email_verified
+        : this.state.email_verified;
     const selectBefore = (
       <div
         style={{
@@ -798,7 +818,10 @@ class Step1 extends Component {
                                   // className="form-input-field"
                                   value={this.state.phone.trim()}
                                   onChange={(e) =>
-                                    this.setState({ phone: e.target.value })
+                                    this.setState({
+                                      phone: e.target.value,
+                                      verfied: false,
+                                    })
                                   }
                                   onClick={() => {
                                     ReactGA.event({
@@ -887,6 +910,7 @@ class Step1 extends Component {
                                           onChange={(e) => {
                                             this.setState({
                                               phone: e.target.value,
+                                              verfied: false,
                                             });
                                           }}
                                           readOnly={this.state.istimerstarted2}
@@ -1029,10 +1053,9 @@ class Step1 extends Component {
                                     Email <span className="text-danger">*</span>
                                   </label>
                                   <input
-                                    type="tel"
-                                    name="num1"
+                                    type="email"
+                                    name="email"
                                     className="form-input-field"
-                                    onChange={(e) => this.onChangeNum1(e)}
                                     value={this.state.email.trim()}
                                     disabled={true}
                                   />
@@ -1043,13 +1066,15 @@ class Step1 extends Component {
                                     Email <span className="text-danger">*</span>
                                   </label>
                                   <input
-                                    type="tel"
-                                    name="num1"
+                                    type="email"
+                                    name="email"
                                     className="form-input-field"
-                                    // onChange={(e) => this.onChangeNum1(e)}
                                     value={this.state.email.trim()}
                                     onChange={(e) => {
-                                      this.setState({ num1: e.target.value });
+                                      this.setState({
+                                        email: e.target.value,
+                                        email_verified: false,
+                                      });
                                     }}
                                     readOnly={this.state.istimerstarted}
                                   />
@@ -1210,10 +1235,15 @@ class Step1 extends Component {
                           <br />
                         </div>
                         <button
-                          style={{ marginTop: 20 }}
+                          style={{
+                            marginTop: 20,
+                            opacity: !isVerified || this.state.loading ? 0.6 : 1,
+                            cursor: !isVerified || this.state.loading ? "not-allowed" : "pointer",
+                          }}
                           onClick={this.register}
                           type="button"
                           className="login-button"
+                          disabled={!isVerified || this.state.loading}
                         >
                           Sign up
                         </button>
