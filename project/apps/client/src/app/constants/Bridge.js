@@ -1002,6 +1002,14 @@ export default {
       api.post(URLs.unicorndealsByInvestors, data).then((response) => {
         return response.data;
       }),
+    unicorndealsPaginated: (data, config) =>
+      api.post(URLs.unicorndealsPaginated, data, config).then((response) => {
+        return response.data;
+      }),
+    getUnicornFilterOptions: (data) =>
+      api.post(URLs.getUnicornFilterOptions, data).then((response) => {
+        return response.data;
+      }),
     getAllUnicorns: (data) =>
       api.post(URLs.getAllUnicorns, data).then((response) => {
         return response.data;
