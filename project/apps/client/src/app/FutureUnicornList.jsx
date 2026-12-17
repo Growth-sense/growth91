@@ -1,77 +1,321 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { NewWebFooter } from "./common/NewWebFooter";
 import Slider from "react-slick";
 import NewWebHeader from "./common/NewWebHeader.jsx";
-import $ from "jquery";
 import { Link, useLocation, useHistory } from "react-router-dom";
 import Bridge from "./constants/Bridge.js";
-import { set } from "react-ga";
-import { Button, Modal, Input } from "antd";
+import { Button, Modal, Input, Spin } from "antd";
 import { LastUpdatedBadge } from "./components/LastUpdatedBadge";
 import { parseBannerImage } from "./helper/utilHelper.js";
 import GuestAccessModal from "./components/GuestAccessModal.jsx";
+
+const PAGE_SIZE = 24;
+const SCROLL_THRESHOLD = 0.65;
+const SEARCH_DEBOUNCE_MS = 400;
+
+const EMPTY_FILTERS = {
+  startupName: "",
+  category: "",
+  stage: "",
+  founder: "",
+  sponsorName: "",
+  published: "",
+};
+
+const EMPTY_FILTER_OPTIONS = {
+  startupNames: [],
+  categories: [],
+  stages: [],
+  founders: [],
+  sponsors: [],
+};
 
 export const FutureUnicornList = () => {
   const location = useLocation();
   const history = useHistory();
   const [showGuestModal, setShowGuestModal] = useState(false);
+  const [readyToLoad, setReadyToLoad] = useState(false);
 
- useEffect(() => {
-  window.scrollTo(0, 0);
+  const initialSponsorFilter = useMemo(() => {
+    const urlParams = new URLSearchParams(location.search);
+    return urlParams.get("sponsorFilter") || "";
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Check for sponsor filter in URL
-  const urlParams = new URLSearchParams(location.search);
-  const sponsorFilter = urlParams.get('sponsorFilter');
-  if (sponsorFilter) {
-    setFilters(prev => ({ ...prev, sponsorName: sponsorFilter }));
-  }
-}, [location.search]);
-
-useEffect(() => {
-  const investor = localStorage.getItem("investor_id");
-  const founder = localStorage.getItem("founder_id");
-  const isLoggedIn = investor || founder;
-
-  const guestUntil = localStorage.getItem("unicorn_guest_until");
-  const now = Date.now();
-  const shouldShowModal = !isLoggedIn && (!guestUntil || now > Number(guestUntil));
-
-  if (shouldShowModal) {
-    // show guest modal, do NOT call API yet
-    setShowGuestModal(true);
-  } else {
-    // logged in or valid guest → load data immediately
-    getuniondata();
-  }
-}, []);
-
-  const [unicorn, setUnicorn] = useState();
-  const [filterdata, setfilterdata] = useState();
+  const [unicorn, setUnicorn] = useState([]);
+  const [filterOptions, setFilterOptions] = useState(EMPTY_FILTER_OPTIONS);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasFetched, setHasFetched] = useState(false);
+  const [fetchError, setFetchError] = useState(false);
 
-  // Helper function to check if a startup matches the published timeframe
-  const checkPublishedTimeframe = (publishedDate, timeframe) => {
-    if (!publishedDate) return false;
+  const [showModal, setShowModal] = useState(false);
+  const [filters, setFilters] = useState({
+    ...EMPTY_FILTERS,
+    sponsorName: initialSponsorFilter,
+  });
+  const [draftFilters, setDraftFilters] = useState({
+    ...EMPTY_FILTERS,
+    sponsorName: initialSponsorFilter,
+  });
 
-    const currentDate = new Date();
-    const pubDate = new Date(publishedDate);
-    const daysDifference = Math.floor((currentDate - pubDate) / (1000 * 60 * 60 * 24));
+  const readyToLoadRef = useRef(false);
+  const hasMountedSearchRef = useRef(false);
+  const filterOptionsLoadedRef = useRef(false);
+  const filterOptionsLoadingRef = useRef(false);
+  const pageRef = useRef(0);
+  const hasMoreRef = useRef(false);
+  const loadingRef = useRef(false);
+  const loadingMoreRef = useRef(false);
+  const requestIdRef = useRef(0);
+  const abortControllerRef = useRef(null);
+  const showGuestModalRef = useRef(showGuestModal);
+  const debouncedSearchRef = useRef(debouncedSearch);
+  const filtersRef = useRef(filters);
+  const isUnmountedRef = useRef(false);
 
-    switch (timeframe) {
-      case "14days":
-        return daysDifference <= 14;
-      case "1month":
-        return daysDifference <= 30;
-      case "3months":
-        return daysDifference <= 90;
-      case "6months":
-        return daysDifference <= 180;
-      case "1year":
-        return daysDifference <= 365;
-      default:
-        return true;
+  readyToLoadRef.current = readyToLoad;
+  showGuestModalRef.current = showGuestModal;
+  debouncedSearchRef.current = debouncedSearch;
+  filtersRef.current = filters;
+
+  const loadFilterOptions = useCallback(() => {
+    if (filterOptionsLoadedRef.current || filterOptionsLoadingRef.current) {
+      return;
     }
-  };
+    filterOptionsLoadingRef.current = true;
+    Bridge.Unicorn.getUnicornFilterOptions({ udPublished: "Published" })
+      .then((result) => {
+        if (result && result.status === "1" && result.data) {
+          filterOptionsLoadedRef.current = true;
+          setFilterOptions({
+            startupNames: result.data.startupNames || [],
+            categories: result.data.categories || [],
+            stages: result.data.stages || [],
+            founders: result.data.founders || [],
+            sponsors: result.data.sponsors || [],
+          });
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load filter options:", err);
+      })
+      .finally(() => {
+        filterOptionsLoadingRef.current = false;
+      });
+  }, []);
+
+  const fetchUnicorns = useCallback(
+    ({ pageToFetch, search, activeFilters, append }) => {
+      if (append) {
+        if (loadingRef.current || loadingMoreRef.current || !hasMoreRef.current) {
+          return;
+        }
+        loadingMoreRef.current = true;
+        setLoadingMore(true);
+      } else {
+        if (abortControllerRef.current) {
+          abortControllerRef.current.abort();
+        }
+        requestIdRef.current += 1;
+        loadingRef.current = true;
+        setLoading(true);
+        setFetchError(false);
+        hasMoreRef.current = false;
+      }
+
+      const activeRequestId = requestIdRef.current;
+      const controller = !append ? new AbortController() : null;
+      if (!append) {
+        abortControllerRef.current = controller;
+      }
+
+      const params = {
+        page: pageToFetch,
+        pagesize: PAGE_SIZE,
+        udPublished: "Published",
+        search: search || "",
+        startupName: activeFilters.startupName || "",
+        category: activeFilters.category || "",
+        stage: activeFilters.stage || "",
+        founder: activeFilters.founder || "",
+        sponsorName: activeFilters.sponsorName || "",
+        published: activeFilters.published || "",
+      };
+
+      const config = controller ? { signal: controller.signal } : undefined;
+
+      Bridge.Unicorn.unicorndealsPaginated(params, config)
+        .then((result) => {
+          if (isUnmountedRef.current || activeRequestId !== requestIdRef.current) {
+            return;
+          }
+
+          if (!result || (result.status !== "1" && result.status !== 1)) {
+            if (!append) {
+              setFetchError(true);
+            }
+            return;
+          }
+
+          const rows = Array.isArray(result.data) ? result.data : [];
+          const more = Boolean(result.hasMore);
+
+          if (append) {
+            setUnicorn((prev) => {
+              const seen = new Set(prev.map((item) => item.unicornDealID));
+              const nextRows = rows.filter(
+                (item) => !seen.has(item.unicornDealID)
+              );
+              return [...prev, ...nextRows];
+            });
+          } else {
+            setUnicorn(rows);
+            setHasFetched(true);
+          }
+
+          setFetchError(false);
+          pageRef.current = pageToFetch;
+          hasMoreRef.current = more;
+
+          if (!append && !filterOptionsLoadedRef.current) {
+            loadFilterOptions();
+          }
+        })
+        .catch((err) => {
+          if (isUnmountedRef.current || activeRequestId !== requestIdRef.current) {
+            return;
+          }
+          if (err && (err.name === "CanceledError" || err.name === "AbortError")) {
+            if (!append) {
+              setFetchError(true);
+            }
+            return;
+          }
+          console.error("Failed to fetch future unicorns:", err);
+          if (!append) {
+            setFetchError(true);
+          }
+        })
+        .finally(() => {
+          if (isUnmountedRef.current) {
+            return;
+          }
+          if (append) {
+            loadingMoreRef.current = false;
+            setLoadingMore(false);
+          } else if (activeRequestId === requestIdRef.current) {
+            loadingRef.current = false;
+            setLoading(false);
+          }
+        });
+    },
+    [loadFilterOptions]
+  );
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    const urlParams = new URLSearchParams(location.search);
+    const sponsorFilter = urlParams.get("sponsorFilter") || "";
+    if (sponsorFilter && sponsorFilter !== filtersRef.current.sponsorName) {
+      setFilters((prev) => ({ ...prev, sponsorName: sponsorFilter }));
+      setDraftFilters((prev) => ({ ...prev, sponsorName: sponsorFilter }));
+    }
+  }, [location.search]);
+
+  useEffect(() => {
+    isUnmountedRef.current = false;
+    const investor = localStorage.getItem("investor_id");
+    const founder = localStorage.getItem("founder_id");
+    const isLoggedIn = investor || founder;
+
+    const guestUntil = localStorage.getItem("unicorn_guest_until");
+    const now = Date.now();
+    const shouldShowModal = !isLoggedIn && (!guestUntil || now > Number(guestUntil));
+
+    if (shouldShowModal) {
+      // show guest modal, do NOT call API yet
+      setShowGuestModal(true);
+    } else {
+      // logged in or valid guest -> enable initial 24-card load
+      setReadyToLoad(true);
+    }
+
+    return () => {
+      isUnmountedRef.current = true;
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
+
+  // Debounce search input before hitting backend
+  useEffect(() => {
+    if (!hasMountedSearchRef.current) {
+      hasMountedSearchRef.current = true;
+      return;
+    }
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Fetch page 0 on initial ready state and whenever debounced search or applied filters change
+  useEffect(() => {
+    if (!readyToLoad || showGuestModal) {
+      return;
+    }
+    fetchUnicorns({
+      pageToFetch: 0,
+      search: debouncedSearch,
+      activeFilters: filters,
+      append: false,
+    });
+  }, [readyToLoad, showGuestModal, debouncedSearch, filters, fetchUnicorns]);
+
+  // Body scroll class + infinite scroll trigger at 65% page scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollTop =
+        window.pageYOffset || document.documentElement.scrollTop || 0;
+      if (scrollTop > 30) {
+        document.body.classList.add("newClass");
+      } else {
+        document.body.classList.remove("newClass");
+      }
+
+      if (
+        !readyToLoadRef.current ||
+        showGuestModalRef.current ||
+        loadingRef.current ||
+        loadingMoreRef.current ||
+        !hasMoreRef.current
+      ) {
+        return;
+      }
+
+      const windowHeight = window.innerHeight || 0;
+      const docHeight = document.documentElement.scrollHeight || 0;
+      if (docHeight > 0 && (scrollTop + windowHeight) / docHeight >= SCROLL_THRESHOLD) {
+        fetchUnicorns({
+          pageToFetch: pageRef.current + 1,
+          search: debouncedSearchRef.current,
+          activeFilters: filtersRef.current,
+          append: true,
+        });
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [fetchUnicorns]);
 
   // Create stable random selections for tags (random on page load, stable during session)
   const randomTagSelections = useMemo(() => {
@@ -96,28 +340,19 @@ useEffect(() => {
     return randomTagSelections[itemId];
   };
 
-  $(window).scroll(function () {
-    if ($(this).scrollTop() > 30) {
-      $("body").addClass("newClass");
-    } else {
-      $("body").removeClass("newClass");
-    }
-  });
-
-  const [showModal, setShowModal] = useState(false);
-
   const handleApplyFilters = () => {
+    setFilters(draftFilters);
     setShowModal(false);
   };
 
-  const [filters, setFilters] = useState({
-    startupName: "",
-    category: "",
-    stage: "",
-    founder: "",
-    sponsorName: "",
-    published: "", 
-  });
+  const handleRetry = () => {
+    fetchUnicorns({
+      pageToFetch: 0,
+      search: debouncedSearchRef.current,
+      activeFilters: filtersRef.current,
+      append: false,
+    });
+  };
 
   function SimpleNextArrow(props) {
     const { onClick } = props;
@@ -145,20 +380,6 @@ useEffect(() => {
       </>
     );
   }
-
-  function getuniondata() {
-    let params = {
-      page: 0,
-      udPublished: "Published",
-      pagesize: 10,
-    };
-    Bridge.Unicorn.unicorndealsByInvestors(params).then((result) => {
-      console.log(result);
-      setUnicorn(result.data);
-      setfilterdata(result.data);
-    });
-  }
-  console.log(unicorn);
 
   const sliderSettings = {
     dots: true,
@@ -212,76 +433,13 @@ useEffect(() => {
     ],
   };
 
-  function filterData(data, filters, searchQuery) {
-    if (!data) return [];
-
-    if (data) {
-      let filteredResults = data.filter((obj) => {
-        const matchesCategory = filters.category
-          ? obj.udCategory === filters.category
-          : true;
-        const matchesStartupName = filters.startupName
-          ? obj.udStartupName === filters.startupName
-          : true;
-        const matchesFounder = filters.founder
-          ? obj.udStartupFounderName === filters.founder
-          : true;
-        const matchesSponsor = filters.sponsorName
-          ? obj.udSponsorName === filters.sponsorName
-          : true;
-        const matchesStage = filters.stage
-          ? obj.udStage === filters.stage
-          : true;
-        const matchesPublished = filters.published
-          ? checkPublishedTimeframe(obj.udPublishedDate, filters.published)
-          : true;
-
-        return (
-          matchesCategory &&
-          matchesStartupName &&
-          matchesFounder &&
-          matchesSponsor &&
-          matchesStage &&
-          matchesPublished
-        );
-      });
-
-      if (
-        !filters.category &&
-        !filters.startupName &&
-        !filters.founder &&
-        !filters.sponsorName &&
-        !filters.stage &&
-        !filters.published
-      ) {
-        filteredResults = [...data];
-      }
-
-      if (searchQuery) {
-        const lowerSearch = searchQuery.toLowerCase();
-        filteredResults = filteredResults.filter((obj) =>
-          [
-            "udStartupName",
-            "udStartupFounderName",
-            "udCategory",
-            "udDealDescription",
-            "udSponsorName",
-          ].some((key) => obj[key]?.toLowerCase().includes(lowerSearch))
-        );
-      }
-
-      return filteredResults;
-    }
-  }
-  const filteredData = filterData(unicorn, filters, searchQuery);
-
   return (
     <div>
       <GuestAccessModal
       visible={showGuestModal}
       onClose={() => {
         setShowGuestModal(false);
-        getuniondata();           // load list after guest continues
+        setReadyToLoad(true);
       }}
     />
     <div
@@ -606,7 +764,13 @@ useEffect(() => {
               >
                 <h2 className="mx-4">Filters</h2>
                 <span
-                  onClick={() => setShowModal(true)}
+                  onClick={() => {
+                    setDraftFilters(filters);
+                    setShowModal(true);
+                    if (!filterOptionsLoadedRef.current) {
+                      loadFilterOptions();
+                    }
+                  }}
                   style={{ cursor: "pointer" }}
                   className="filter-span"
                 >
@@ -618,23 +782,16 @@ useEffect(() => {
 
           <div className="list-container list-mobile-only">
             {/* Filter Modal */}
-            {/* Filter Modal */}
             <Modal
-              visible={showModal} // Use `visible` instead of `show`
-              onCancel={() => setShowModal(false)} // Use `onCancel` to close the modal
+              visible={showModal}
+              onCancel={() => setShowModal(false)}
               centered
               footer={[
                 <Button
                   key="back"
                   onClick={() => {
-                    setFilters({
-                      startupName: "",
-                      category: "",
-                      stage: "",
-                      founder: "",
-                      sponsorName: "",
-                      published: "",
-                    });
+                    setDraftFilters(EMPTY_FILTERS);
+                    setFilters(EMPTY_FILTERS);
                     setShowModal(false);
                   }}
                 >
@@ -645,7 +802,7 @@ useEffect(() => {
                   type="primary"
                   onClick={handleApplyFilters}
                 >
-                  Close
+                  Apply
                 </Button>,
               ]}
             >
@@ -656,144 +813,117 @@ useEffect(() => {
                   </label>
                   <select
                     id="startupName"
-                    value={filters.startupName}
+                    value={draftFilters.startupName}
                     onChange={(e) =>
-                      setFilters({ ...filters, startupName: e.target.value })
+                      setDraftFilters({
+                        ...draftFilters,
+                        startupName: e.target.value,
+                      })
                     }
                     className="form-control"
                   >
                     <option value="">--Select--</option>
-                    {filterdata &&
-                      [
-                        ...new Set(
-                          filterdata
-                            .filter((item) => item.udStartupName)
-                            .map((item) => item.udStartupName)
-                        ),
-                      ]
-                        .sort()
-                        .map((name, index) => (
-                          <option key={index} value={name}>
-                            {name}
-                          </option>
-                        ))}
+                    {filterOptions.startupNames.map((name, index) => (
+                      <option key={index} value={name}>
+                        {name}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="mb-3">
                   <label htmlFor="category">View by Sector:</label>
                   <select
                     id="category"
-                    value={filters.category}
+                    value={draftFilters.category}
                     onChange={(e) =>
-                      setFilters({ ...filters, category: e.target.value })
+                      setDraftFilters({
+                        ...draftFilters,
+                        category: e.target.value,
+                      })
                     }
                     className="form-control"
                   >
                     <option value="">--Select--</option>
-                    {filterdata &&
-                      [
-                        ...new Set(
-                          filterdata
-                            .filter((item) => item.udCategory)
-                            .map((item) => item.udCategory)
-                        ),
-                      ]
-                        .sort()
-                        .map((category, index) => (
-                          <option key={index} value={category}>
-                            {category}
-                          </option>
-                        ))}
+                    {filterOptions.categories.map((category, index) => (
+                      <option key={index} value={category}>
+                        {category}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="mb-3">
                   <label htmlFor="stage">View by Stage:</label>
                   <select
                     id="stage"
-                    value={filters.stage}
+                    value={draftFilters.stage}
                     onChange={(e) =>
-                      setFilters({ ...filters, stage: e.target.value })
+                      setDraftFilters({
+                        ...draftFilters,
+                        stage: e.target.value,
+                      })
                     }
                     className="form-control"
                   >
                     <option value="">--Select--</option>
-                    {filterdata &&
-                      [
-                        ...new Set(
-                          filterdata
-                            .filter((item) => item.udStage)
-                            .map((item) => item.udStage)
-                        ),
-                      ]
-                        .sort()
-                        .map((stage, index) => (
-                          <option key={index} value={stage}>
-                            {stage}
-                          </option>
-                        ))}
+                    {filterOptions.stages.map((stage, index) => (
+                      <option key={index} value={stage}>
+                        {stage}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="mb-3">
                   <label htmlFor="founder">View by Founder Name:</label>
                   <select
                     id="founder"
-                    value={filters.founder}
+                    value={draftFilters.founder}
                     onChange={(e) =>
-                      setFilters({ ...filters, founder: e.target.value })
+                      setDraftFilters({
+                        ...draftFilters,
+                        founder: e.target.value,
+                      })
                     }
                     className="form-control"
                   >
                     <option value="">--Select--</option>
-                    {filterdata &&
-                      [
-                        ...new Set(
-                          filterdata
-                            .filter((item) => item.udStartupFounderName)
-                            .map((item) => item.udStartupFounderName)
-                        ),
-                      ]
-                        .sort()
-                        .map((founderName, index) => (
-                          <option key={index} value={founderName}>
-                            {founderName}
-                          </option>
-                        ))}
+                    {filterOptions.founders.map((founderName, index) => (
+                      <option key={index} value={founderName}>
+                        {founderName}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="mb-3">
                   <label htmlFor="sponsorName">View by Sponsor Name:</label>
                   <select
                     id="sponsorName"
-                    value={filters.sponsorName}
+                    value={draftFilters.sponsorName}
                     onChange={(e) =>
-                      setFilters({ ...filters, sponsorName: e.target.value })
+                      setDraftFilters({
+                        ...draftFilters,
+                        sponsorName: e.target.value,
+                      })
                     }
                     className="form-control"
                   >
                     <option value="">--Select--</option>
-                    {filterdata &&
-                      [
-                        ...new Set(
-                          filterdata
-                            .filter((item) => item.udSponsorName)
-                            .map((item) => item.udSponsorName)
-                        ),
-                      ]
-                        .sort()
-                        .map((sponsorName, index) => (
-                          <option key={index} value={sponsorName}>
-                            {sponsorName}
-                          </option>
-                        ))}
+                    {filterOptions.sponsors.map((sponsorName, index) => (
+                      <option key={index} value={sponsorName}>
+                        {sponsorName}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="mb-3">
                   <label htmlFor="published">Published:</label>
                   <select
                     id="published"
-                    value={filters.published}
+                    value={draftFilters.published}
                     onChange={(e) =>
-                      setFilters({ ...filters, published: e.target.value })
+                      setDraftFilters({
+                        ...draftFilters,
+                        published: e.target.value,
+                      })
                     }
                     className="form-control"
                   >
@@ -811,9 +941,21 @@ useEffect(() => {
             {/* Filtered Cards - CSS Grid (matches Founder/Investor) */}
             <div className="row justify-content-center">
               <div className="card-container">
-                <div className="cards-grid">
-                  {filteredData && filteredData.length > 0 ? (
-                    filteredData.map((item) => (
+                {loading || (!hasFetched && !fetchError && !showGuestModal) ? (
+                  <div className="text-center py-5">
+                    <Spin size="large" />
+                  </div>
+                ) : fetchError && (!unicorn || unicorn.length === 0) ? (
+                  <div className="text-center py-5">
+                    <h4 className="mb-3">Unable to load Future Unicorns. Please try again.</h4>
+                    <Button type="primary" onClick={handleRetry}>
+                      Retry
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="cards-grid">
+                    {unicorn && unicorn.length > 0 ? (
+                      unicorn.map((item) => (
                       <div
                         key={item.unicornDealID}
                         className="grid-card-item"
@@ -967,26 +1109,20 @@ useEffect(() => {
                       </div>
                     ))
                   ) : (
-                    <div className="text-center mt-4">
-                      <h4>No Data Found</h4>
-                    </div>
-                  )}
-                </div>
+                      <div className="text-center mt-4" style={{ gridColumn: "1 / -1" }}>
+                        <h4>No Data Found</h4>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="row pagination-row">
-              <div class="pagination">
-                {/* <a href="#">&laquo;</a>
-                <a href="#" className='active'>1</a>
-                <a href="#">2</a>
-                <a href="#">3</a>
-                <a href="#">4</a>
-                <a href="#">5</a>
-                <a href="#">6</a> */}
-                <a href="#">&raquo;</a>
+            {loadingMore && (
+              <div className="text-center py-4">
+                <Spin />
               </div>
-            </div>
+            )}
           </div>
 
           <NewWebFooter />

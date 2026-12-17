@@ -465,12 +465,16 @@ class HeaderForAssement extends Component {
         <nav className="navbar navbar-expand-lg navbar-light fixed-top">
           <div className="container-fluid">
             <a className="navbar-brand" href="/">
-              <img src="/web/growth91LOGO (4).png" width="120"
-              style={{
-                position:'relative',
-                top:-8,
-              }}    
-              className="d-inline-block align-top" alt="Growth91" />
+              <img
+                src="/web/growth91LOGO (4).png"
+                style={{
+                  height: "52px",
+                  width: "auto",
+                  objectFit: "contain",
+                }}
+                className="d-inline-block align-middle"
+                alt="Growth91"
+              />
             </a>
             <div className='d-lg-block d-none' >
             <ul className="navbar-nav me-auto mb-2 mb-lg-0 ">

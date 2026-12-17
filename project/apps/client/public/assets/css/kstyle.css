@@ -1394,6 +1394,11 @@
     .menu-logo a img:nth-child(2) {
         position: absolute;
         left: 0px;
+        top: 50%;
+        transform: translateY(-50%);
+        height: 54px;
+        width: auto;
+        object-fit: contain;
         display: none;
     }
 
@@ -3839,7 +3844,7 @@ transition: max-height 0.45s ease-in; */
 
     .directions-columns .menu-logo img:nth-child(2) {
         display: block;
-
+        margin-left: -2px !important;
     }
 
     .new.main-header .main-navbar .nav-inner ul li+li {

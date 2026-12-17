@@ -600,12 +600,12 @@ class Header extends Component {
               <Link className="navbar-brand" to="/deals">
                 <img
                   src="/web/growth91LOGO (4).png"
-                  width="120"
                   style={{
-                    position: "relative",
-                    top: -8,
+                    height: "52px",
+                    width: "auto",
+                    objectFit: "contain",
                   }}
-                  className="d-inline-block align-top"
+                  className="d-inline-block align-middle"
                   alt="Growth91"
                 />
               </Link>

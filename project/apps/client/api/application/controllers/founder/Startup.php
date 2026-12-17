@@ -1429,6 +1429,178 @@ class Startup extends CI_Controller {
 		->set_output(json_encode($response));	
 	}
 
+	/**
+	 * Paginated, searchable, and filterable list of Future Unicorn deals for Investors/Guests.
+	 */
+	function unicorndealsPaginated() {
+		header("Access-Control-Request-Headers: GET,POST,OPTIONS,DELETE,PUT");
+		header("Access-Control-Allow-Headers: access");
+		header("Content-Type: application/json; charset=UTF-8");
+		header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
+
+		$formdata = json_decode(file_get_contents('php://input'), true);
+		if (!is_array($formdata)) {
+			$formdata = [];
+		}
+
+		$page = isset($formdata['page']) ? max(0, intval($formdata['page'])) : 0;
+		$pagesize = isset($formdata['pagesize']) ? max(1, min(100, intval($formdata['pagesize']))) : 24;
+		$udPublished = isset($formdata['udPublished']) && $formdata['udPublished'] !== '' ? trim((string)$formdata['udPublished']) : 'Published';
+		$search = isset($formdata['search']) ? trim((string)$formdata['search']) : '';
+
+		$where = ["u1.udPublished = ?"];
+		$params = [$udPublished];
+
+		$exactFilterColumns = [
+			'startupName' => 'u1.udStartupName',
+			'category' => 'u2.udCategory',
+			'stage' => 'u2.udStage',
+			'founder' => 'u2.udStartupFounderName',
+			'sponsorName' => 'u2.udSponsorName',
+		];
+
+		foreach ($exactFilterColumns as $inputKey => $dbColumn) {
+			if (isset($formdata[$inputKey]) && trim((string)$formdata[$inputKey]) !== '') {
+				$where[] = "{$dbColumn} = ?";
+				$params[] = (string)$formdata[$inputKey];
+			}
+		}
+
+		$published = isset($formdata['published']) ? trim((string)$formdata['published']) : '';
+		$timeframeDaysMap = [
+			'14days' => 14,
+			'1month' => 30,
+			'3months' => 90,
+			'6months' => 180,
+			'1year' => 365,
+		];
+		if ($published !== '' && isset($timeframeDaysMap[$published])) {
+			$where[] = "u1.udPublishedDate IS NOT NULL AND u1.udPublishedDate >= DATE_SUB(NOW(), INTERVAL ? DAY)";
+			$params[] = $timeframeDaysMap[$published];
+		}
+
+		if ($search !== '') {
+			$escapedSearch = '%' . $this->db->escape_like_str(strtolower($search)) . '%';
+			$where[] = "(LOWER(COALESCE(u1.udStartupName, '')) LIKE ? OR LOWER(COALESCE(u2.udStartupFounderName, '')) LIKE ? OR LOWER(COALESCE(u2.udCategory, '')) LIKE ? OR LOWER(COALESCE(u2.udDealDescription, '')) LIKE ? OR LOWER(COALESCE(u2.udSponsorName, '')) LIKE ?)";
+			array_push($params, $escapedSearch, $escapedSearch, $escapedSearch, $escapedSearch, $escapedSearch);
+		}
+
+		$whereSql = implode(' AND ', $where);
+		$limit = $pagesize + 1;
+		$offset = $page * $pagesize;
+
+		$sql = "SELECT u1.unicornDealID, u1.tudTempUdID, u1.udStartupName, u2.udDealDescription, u2.udBannerImage, u2.udLogoImage, u2.udUrlName, u1.udPublishedDate, u2.udCategory, u2.udStage, u2.udStartupFounderName, u2.udSponsorName
+				FROM unicorndeals u1
+				LEFT JOIN unicorndeals2 u2 ON u1.unicornDealID = u2.unicornDealID
+				WHERE {$whereSql}
+				ORDER BY u1.unicornDealID ASC
+				LIMIT ? OFFSET ?";
+		$params[] = $limit;
+		$params[] = $offset;
+
+		$query = $this->db->query($sql, $params);
+		$list = $query->result();
+
+		$hasMore = count($list) > $pagesize;
+		if ($hasMore) {
+			$list = array_slice($list, 0, $pagesize);
+		}
+
+		foreach ($list as $item) {
+			if (!empty($item->udSponsorName) && trim($item->udSponsorName) !== '') {
+				$item->sponsor_name = trim($item->udSponsorName);
+			} else {
+				$item->sponsor_name = 'N/A';
+			}
+		}
+
+		$response = [
+			'status' => '1',
+			'message' => 'Data found.',
+			'data' => $list,
+			'hasMore' => $hasMore,
+			'page' => $page,
+			'pagesize' => $pagesize,
+		];
+
+		$this->output
+		->set_content_type('application/json')
+		->set_output(json_encode($response));
+	}
+
+	/**
+	 * Lightweight distinct filter options for Future Unicorn dropdowns across all published unicorns.
+	 */
+	function getUnicornFilterOptions() {
+		header("Access-Control-Request-Headers: GET,POST,OPTIONS,DELETE,PUT");
+		header("Access-Control-Allow-Headers: access");
+		header("Content-Type: application/json; charset=UTF-8");
+		header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
+
+		$formdata = json_decode(file_get_contents('php://input'), true);
+		$udPublished = (is_array($formdata) && isset($formdata['udPublished']) && $formdata['udPublished'] !== '')
+			? trim((string)$formdata['udPublished'])
+			: 'Published';
+
+		$sql = "SELECT u1.udStartupName, u2.udCategory, u2.udStage, u2.udStartupFounderName, u2.udSponsorName
+				FROM unicorndeals u1
+				LEFT JOIN unicorndeals2 u2 ON u1.unicornDealID = u2.unicornDealID
+				WHERE u1.udPublished = ?";
+		$rows = $this->db->query($sql, [$udPublished])->result();
+
+		$startupNames = [];
+		$categories = [];
+		$stages = [];
+		$founders = [];
+		$sponsors = [];
+
+		foreach ($rows as $row) {
+			if (!empty($row->udStartupName)) {
+				$startupNames[$row->udStartupName] = true;
+			}
+			if (!empty($row->udCategory)) {
+				$categories[$row->udCategory] = true;
+			}
+			if (!empty($row->udStage)) {
+				$stages[$row->udStage] = true;
+			}
+			if (!empty($row->udStartupFounderName)) {
+				$founders[$row->udStartupFounderName] = true;
+			}
+			if (!empty($row->udSponsorName)) {
+				$sponsors[$row->udSponsorName] = true;
+			}
+		}
+
+		$startupList = array_keys($startupNames);
+		$categoryList = array_keys($categories);
+		$stageList = array_keys($stages);
+		$founderList = array_keys($founders);
+		$sponsorList = array_keys($sponsors);
+
+		sort($startupList, SORT_STRING);
+		sort($categoryList, SORT_STRING);
+		sort($stageList, SORT_STRING);
+		sort($founderList, SORT_STRING);
+		sort($sponsorList, SORT_STRING);
+
+		$response = [
+			'status' => '1',
+			'message' => 'Filter options found.',
+			'data' => [
+				'startupNames' => $startupList,
+				'categories' => $categoryList,
+				'stages' => $stageList,
+				'founders' => $founderList,
+				'sponsors' => $sponsorList,
+			],
+		];
+
+		$this->output
+		->set_content_type('application/json')
+		->set_output(json_encode($response));
+	}
+
 	// Unicorn deals for Investors
 	function getAllUnicorns() {
 		// header("Access-Control-Allow-Origin: *");
