@@ -2,6 +2,12 @@ name: Manual Full Code Scan (pro-d5ce9220)
 
 on:
   workflow_dispatch: # Runs only when you manually click "Run workflow"
+    inputs:
+      skip_gitleaks:
+        description: 'Skip Gitleaks full-history scan (~8 min) while testing'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write # Allows committing reports back into the repo
@@ -25,7 +31,16 @@ jobs:
       - name: Run Semgrep scan
         run: |
           pip install semgrep
-          semgrep scan --config auto --json --output security-reports/semgrep-report.json || true
+          semgrep scan --config auto \
+            --exclude node_modules \
+            --exclude vendor \
+            --exclude dist \
+            --exclude build \
+            --exclude security-reports \
+            --exclude '*.min.js' \
+            --exclude '*.min.css' \
+            --json \
+            --output security-reports/semgrep-report.json || true
 
       # 2. Trivy (Dependencies, Docker & IaC CVEs)
       - name: Run Trivy filesystem scan
@@ -33,12 +48,14 @@ jobs:
         with:
           scan-type: 'fs'
           scan-ref: '.'
+          skip-dirs: 'security-reports'
           format: 'json'
           output: 'security-reports/trivy-report.json'
           exit-code: '0'
 
       # 3. Gitleaks CLI (Hardcoded secrets in code & full git history)
       - name: Run Gitleaks scan
+        if: ${{ inputs.skip_gitleaks != true }}
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/path" \
@@ -49,6 +66,14 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" security-reports
 
       # 4. SonarQube Community Edition (Code smells, bugs & maintainability)
+      # Creates a temporary sonar-project.properties if your repo doesn't already have one
+      - name: Prepare temporary SonarQube exclusions
+        run: |
+          if [ ! -f sonar-project.properties ]; then
+            printf '%s\n' 'sonar.exclusions=**/node_modules/**,**/vendor/**,**/dist/**,**/build/**,**/*.min.js,**/*.min.css,**/*.map,**/security-reports/**' > sonar-project.properties
+            echo "CREATED_SONAR_PROPS=true" >> "$GITHUB_ENV"
+          fi
+
       - name: Run SonarQube CE scan
         id: sonar
         uses: mammothb/sonarqube-ce@v1
@@ -56,7 +81,10 @@ jobs:
         with:
           reports-scopes: '["overall"]'
           generate-pr-comment: 'false'
-          quality-gate-timeout: 600
+
+      - name: Remove temporary SonarQube properties
+        if: always() && env.CREATED_SONAR_PROPS == 'true'
+        run: rm -f sonar-project.properties
 
       - name: Save SonarQube summary Markdown
         if: always() && steps.sonar.outputs.analysis-summary != ''
