@@ -43,7 +43,7 @@ jobs:
           docker run --rm \
             -v "${{ github.workspace }}:/path" \
             zricethezav/gitleaks:v8.30.1 \
-            git --source="/path" \
+            git "/path" \
             --report-format json \
             --report-path="/path/security-reports/gitleaks-report.json" || true
           sudo chown -R "$(id -u):$(id -g)" security-reports
@@ -56,6 +56,7 @@ jobs:
         with:
           reports-scopes: '["overall"]'
           generate-pr-comment: 'false'
+          quality-gate-timeout: 600
 
       - name: Save SonarQube summary Markdown
         if: always() && steps.sonar.outputs.analysis-summary != ''
