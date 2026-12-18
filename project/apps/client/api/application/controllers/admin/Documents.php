@@ -238,10 +238,18 @@ class Documents extends CI_Controller {
 		$formdata = json_decode(file_get_contents('php://input'), true);
 		if(!empty($formdata)) {
 			$founder_id=$formdata['founder_id'];
-			$sql="SELECT * FROM `users_selected_by_founder`
-			LEFT JOIN founder_startup_form_by_users on founder_startup_form_by_users.form_id=users_selected_by_founder.id
-			WHERE users_selected_by_founder.by_founder_id='$founder_id'";
-			$query=$this->db->query($sql);
+			$sql="SELECT
+				founder_startup_form_by_users.*,
+				users_selected_by_founder.id AS selected_user_id,
+				users_selected_by_founder.name AS as_by_name,
+				users_selected_by_founder.email AS as_by_email,
+				users_selected_by_founder.role AS as_by_role,
+				users_selected_by_founder.by_founder_id
+			FROM `users_selected_by_founder`
+			LEFT JOIN founder_startup_form_by_users
+				ON founder_startup_form_by_users.form_id = users_selected_by_founder.id
+			WHERE users_selected_by_founder.by_founder_id = ?";
+			$query=$this->db->query($sql, [$founder_id]);
 			$list=$query->result();
 			if(isset($list)) {
 				$response = [

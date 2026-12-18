@@ -796,7 +796,11 @@ class Founderformdetails extends Component {
 
     for (var i in arr) {
       let item = arr[i];
-      if (item.role_type == "founder" ) {
+      const isSelf =
+        Boolean(item.as_by_name && item.name) &&
+        String(item.as_by_name).trim().toLowerCase() ===
+          String(item.name).trim().toLowerCase();
+      if (item.role_type == "founder" && isSelf) {
         var da = [
           { v: item.name ? item.name : "---" },
           //  {"v":item.name?item.name:'---'},
@@ -1171,8 +1175,11 @@ class Founderformdetails extends Component {
 
     for (var i in arr) {
       let item = arr[i];
-      if (
-        item.role_type == "core-team-member" ) {
+      const isSelf =
+        Boolean(item.as_by_name && item.name) &&
+        String(item.as_by_name).trim().toLowerCase() ===
+          String(item.name).trim().toLowerCase();
+      if (item.role_type == "core-team-member" && isSelf) {
        
         var da = [
           { v: item.name ? item.name : "---" },
@@ -1316,7 +1323,11 @@ class Founderformdetails extends Component {
 
     for (var i in arr) {
       let item = arr[i];
-      if (item.role_type == "advisor" && item.as_by_name == item.name) {
+      const isSelf =
+        Boolean(item.as_by_name && item.name) &&
+        String(item.as_by_name).trim().toLowerCase() ===
+          String(item.name).trim().toLowerCase();
+      if (item.role_type == "advisor" && isSelf) {
         var da = [
           { v: item.name ? item.name : "---" },
           { v: item.mobile ? item.mobile : "---" },
@@ -1480,8 +1491,7 @@ class Founderformdetails extends Component {
       console.log("cvxvcfg",item);
       if (
         (item.role_type == "advisor" ) ||
-        (item.role_type == "core-team-member" &&
-          item.as_by_name != item.name) ||
+        (item.role_type == "core-team-member" ) ||
         (item.role_type == "founder" )
       ) {
         var da = [
