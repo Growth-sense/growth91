@@ -3,6 +3,10 @@ import { message } from "antd";
 
 const fileExtension = ".xlsx";
 
+const isSamePerson = (a, b) =>
+  Boolean(a && b) &&
+  String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+
 export const exportAssessmentForm = (arr, customFileName) => {
   let fileName = customFileName || "Assessment Form Details";
   const wb = XLSX.utils.book_new();
@@ -346,7 +350,7 @@ export const exportAssessmentForm = (arr, customFileName) => {
 
   for (let i in arr) {
     let item = arr[i];
-    if (item.role_type == "founder") {
+    if (item.role_type == "founder" && isSamePerson(item.as_by_name, item.name)) {
       let da = [
         { v: item.name ? item.name : "---" },
         { v: item.mobile ? item.mobile : "---" },
@@ -721,7 +725,10 @@ export const exportAssessmentForm = (arr, customFileName) => {
 
   for (let i in arr) {
     let item = arr[i];
-    if (item.role_type == "core-team-member") {
+    if (
+      item.role_type == "core-team-member" &&
+      isSamePerson(item.as_by_name, item.name)
+    ) {
       let da = [
         { v: item.name ? item.name : "---" },
         { v: item.mobile ? item.mobile : "---" },
@@ -864,7 +871,7 @@ export const exportAssessmentForm = (arr, customFileName) => {
 
   for (let i in arr) {
     let item = arr[i];
-    if (item.role_type == "advisor" && item.as_by_name == item.name) {
+    if (item.role_type == "advisor" && isSamePerson(item.as_by_name, item.name)) {
       let da = [
         { v: item.name ? item.name : "---" },
         { v: item.mobile ? item.mobile : "---" },
@@ -1002,7 +1009,7 @@ export const exportAssessmentForm = (arr, customFileName) => {
     let item = arr[i];
     if (
       item.role_type == "advisor" ||
-      (item.role_type == "core-team-member" && item.as_by_name != item.name) ||
+      item.role_type == "core-team-member" ||
       item.role_type == "founder"
     ) {
       let da = [
