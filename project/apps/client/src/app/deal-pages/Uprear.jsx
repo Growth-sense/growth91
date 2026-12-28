@@ -2026,9 +2026,10 @@ class Uprear extends Component {
                           className="container-check"
                           style={{ fontSize: "10px" }}
                         >
-                          Convenience Fee of 2% on the investment amount at the
-                          time of investment and 2% on the sale proceeds at the
-                          time of exit is applicable.
+                          Convenience Fee of 3% on the investment amount at the
+                          time of investment and 5% of the profit on the sale
+                          proceeds at the time of exit is applicable. (GST if
+                          any, shall be added at applicable rates).
                         </label>
                       </div>
 

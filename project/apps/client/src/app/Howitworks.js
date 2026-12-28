@@ -193,7 +193,7 @@ class Howitworks extends Component {
               number: "06",
               title: "Convenience Fees",
               description:
-                "Convenience Fee of 2% on the investment amount at the time of investment and 2% on the sale proceeds at the time of exit is applicable. For any specific investment, if fee is different, it will be mentioned at the time of commitment (GST if any, shall be added at applicable rates).",
+                "Convenience Fee of 3% on the investment amount at the time of investment and 5% of the profit on the sale proceeds at the time of exit is applicable. (GST if any, shall be added at applicable rates).",
               color: "#06b6d4",
             },
             {
@@ -385,12 +385,10 @@ class Howitworks extends Component {
                       <div className="content">
                         <h3>06. Convenience Fees</h3>
                         <p style={{ textAlign: "justify" }}>
-                          Convenience Fee of 2% on the investment amount at the
-                          time of investment and 2% on the sale proceeds at the
-                          time of exit is applicable. For any specific
-                          investment, if fee is different, it will be mentioned
-                          at the time of commitment (GST if any, shall be added
-                          at applicable rates).
+                          Convenience Fee of 3% on the investment amount at the
+                          time of investment and 5% of the profit on the sale
+                          proceeds at the time of exit is applicable. (GST if
+                          any, shall be added at applicable rates).
                         </p>
                       </div>
                     </div>
