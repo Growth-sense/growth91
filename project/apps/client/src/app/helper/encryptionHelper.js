@@ -1,6 +1,6 @@
 import CryptoJS from 'crypto-js';
 
-const SECRET_KEY = 'kIYFZKnwVRkhgFB5nzz3NbAho6ei3Z5v';
+const SECRET_KEY = process.env.REACT_APP_CRYPTO_KEY;
 
 const encryptionHelper = {
   encrypt: (value) => {
