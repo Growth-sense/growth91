@@ -284,15 +284,15 @@ console.log("isGuest", isGuest);
 
     if (!parsedFilename) return '';
 
-    // Simple URL construction
-    const baseUrl = process.env.REACT_APP_BASE_URL;
+    // Use REACT_APP_IMAGE_BASE_URL if set (for local dev), else REACT_APP_BASE_URL
+    const baseUrl = process.env.REACT_APP_IMAGE_BASE_URL || process.env.REACT_APP_BASE_URL;
     return `${baseUrl}api/uploads/unicorndeals/${tudTempUdID}/${parsedFilename}`;
   };
 
   // Helper to get full URLs for carousel images (handles mixed old/new images)
   const getCarouselImageUrls = (images, tudTempUdID) => {
     return images.map(image => {
-      const baseUrl = process.env.REACT_APP_BASE_URL;
+      const baseUrl = process.env.REACT_APP_IMAGE_BASE_URL || process.env.REACT_APP_BASE_URL;
       return `${baseUrl}api/uploads/unicorndeals/${tudTempUdID}/${image}`;
     });
   };
@@ -439,7 +439,7 @@ console.log("isGuest", isGuest);
 
         const baseUrl = isNewPitchImage
           ? process.env.REACT_APP_BASE_URL
-          : process.env.REACT_APP_BASE_URL;
+          : (process.env.REACT_APP_IMAGE_BASE_URL || process.env.REACT_APP_BASE_URL);
 
         return `${baseUrl}api/uploads/unicorndeals/${tudTempUdID}/${effective}`;
       })
@@ -1611,7 +1611,7 @@ text-align: justify;
                                 >
                                   <div className="d-flex align-items-center">
                                     <img
-                                      src={`${process.env.REACT_APP_BASE_URL}api/uploads/unicorndeals/${item.tudTempUdID}/${itemudVendorId.imgname}`}
+                                      src={`${process.env.REACT_APP_IMAGE_BASE_URL || process.env.REACT_APP_BASE_URL}api/uploads/unicorndeals/${item.tudTempUdID}/${itemudVendorId.imgname}`}
                                       alt=""
                                       style={{
                                         width: "100px",

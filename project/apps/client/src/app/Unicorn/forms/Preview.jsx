@@ -92,7 +92,7 @@ export const Preview = (props) => {
 
   const getCarouselImageUrls = (images, tudTempUdID) => {
     return images.map(image => {
-      const baseUrl = process.env.REACT_APP_BASE_URL;
+      const baseUrl = process.env.REACT_APP_IMAGE_BASE_URL || process.env.REACT_APP_BASE_URL;
       return `${baseUrl}api/uploads/unicorndeals/${tudTempUdID}/${image}`;
     });
   };
@@ -114,14 +114,14 @@ export const Preview = (props) => {
 
     if (!parsedFilename) return '';
 
-    const baseUrl = process.env.REACT_APP_BASE_URL;
+    const baseUrl = process.env.REACT_APP_IMAGE_BASE_URL || process.env.REACT_APP_BASE_URL;
     return `${baseUrl}api/uploads/unicorndeals/${tudTempUdID}/${parsedFilename}`;
   };
 
   // Helper for plain image filenames (not JSON encoded)
   const getPlainImageUrl = (filename, tudTempUdID) => {
     if (!filename) return '';
-    const baseUrl = process.env.REACT_APP_BASE_URL;
+    const baseUrl = process.env.REACT_APP_IMAGE_BASE_URL || process.env.REACT_APP_BASE_URL;
     return `${baseUrl}api/uploads/unicorndeals/${tudTempUdID}/${filename}`;
   };
 
