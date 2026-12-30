@@ -1,13 +1,13 @@
 import { initializeApp } from 'firebase/app';
 import{getAuth} from 'firebase/auth'
 const firebaseConfig = {
-    apiKey: "AIzaSyAOd7ux-Tsk_USDMRWD6uj34ghGedQ_D3I",
-    authDomain: "Growth91-354005.firebaseapp.com",
-    projectId: "Growth91-354005",
-    storageBucket: "Growth91-354005.appspot.com",
-    messagingSenderId: "290651829512",
-    appId: "1:290651829512:web:fa76bed21fd784a2bb68bd",
-    measurementId: "G-6L5KRMHTKJ"
+    apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
+    authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN,
+    projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID,
+    storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
+    appId: process.env.REACT_APP_FIREBASE_APP_ID,
+    measurementId: process.env.REACT_APP_FIREBASE_MEASUREMENT_ID
   };
   
  const app=initializeApp(firebaseConfig);
