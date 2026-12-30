@@ -57,7 +57,7 @@ class InviteReferral extends Component {
     Bridge.get_investor_referral_code(params).then((result) => {
       if (result.status == 1) {
         let referral_code= result.data[0].referral_code;
-        let link=process.env.REACT_APP_BASE_URL+'Signup?id='+referral_code;
+        let link=`${window.location.origin}/Signup?id=${referral_code}`;
         this.setState({
           referralCode: result.data[0].referral_code,
           referralLink: link,
