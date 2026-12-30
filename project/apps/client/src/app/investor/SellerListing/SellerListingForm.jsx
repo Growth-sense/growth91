@@ -259,8 +259,8 @@ export const SellerListingForm = () => {
 
         setFetchingPan(true);
         try {
-            // Use the official CodeIgniter backend endpoint on Prod which has its IP whitelisted by Cashfree
-            const PAN_VERIFY_URL = "https://growth91.com/api/Panverification/verify_pan";
+            // Use the CodeIgniter backend endpoint configured via REACT_APP_BASE_URL
+            const PAN_VERIFY_URL = `${process.env.REACT_APP_BASE_URL}api/Panverification/verify_pan`;
             const response = await axios.post(PAN_VERIFY_URL, {
                 pan_no: panno
             }, {

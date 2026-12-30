@@ -82,7 +82,7 @@ class Home extends Component {
   getDelete_analytics_session_data = () => {
     axios
       .get(
-        "https://growth91.com/api/Analytics/Analytics/delete_analytics_session"
+        `${process.env.REACT_APP_BASE_URL}api/Analytics/Analytics/delete_analytics_session`
       )
       .then((response) => {
         this.setState({ delete_analytics_session_data: response.data });
@@ -95,7 +95,7 @@ class Home extends Component {
   postStart_analytics_session_data = () => {
     axios
       .post(
-        "https://growth91.com/api/Analytics/Analytics/start_analytics_session",
+        `${process.env.REACT_APP_BASE_URL}api/Analytics/Analytics/start_analytics_session`,
         { page: "HomePage" }
       )
       .then((response) => {

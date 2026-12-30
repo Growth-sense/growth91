@@ -551,8 +551,7 @@ class InvestorKYCScreen extends Component {
     this.setState({ loading: true, imgtype: "aadhaar" });
     axios({
       method: "post",
-      // url: `${process.env.REACT_APP_BASE_URL}api/Adharverification/verify_adhar_otp`,
-      url: `https://growth91.com/api/Adharverification/verify_adhar_otp`,
+      url: `${process.env.REACT_APP_BASE_URL}api/Adharverification/verify_adhar_otp`,
       headers: {
         "Content-Type": "application/json",
       },
@@ -609,8 +608,7 @@ class InvestorKYCScreen extends Component {
     // let otheradharurl='${process.env.REACT_APP_BASE_URL}verification/adhar.php';
     axios({
       method: "post",
-      // url: `${process.env.REACT_APP_BASE_URL}api/Adharverification/verify_adhar`,
-      url: `https://growth91.com/api/Adharverification/verify_adhar`,
+      url: `${process.env.REACT_APP_BASE_URL}api/Adharverification/verify_adhar`,
       headers: {
         "Content-Type": "application/json",
       },
