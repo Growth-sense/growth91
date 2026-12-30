@@ -623,7 +623,7 @@ showrazorpay = async () => {
         return;
     }
     const options = {
-        key: 'rzp_test_kLw6tif291d4Qb',
+        key: process.env.REACT_APP_RAZORPAY_KEY,
         currency:'INR',
         amount: this.state.totalamount && parseInt(this.state.totalamount*100),
         name: 'Growth 91',
