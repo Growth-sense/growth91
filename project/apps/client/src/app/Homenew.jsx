@@ -652,7 +652,6 @@ class Homenew extends Component {
       });
   };
   getDeals = () => {
-    this.setState({ loading: true });
     Bridge.deal.list().then((result) => {
       if (result.status == 1) {
         let arr = [];
@@ -709,6 +708,8 @@ class Homenew extends Component {
           loading: false,
         });
       }
+    }).catch(() => {
+      this.setState({ loading: false });
     });
   };
   get_founder_details = () => {
