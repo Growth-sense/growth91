@@ -22,8 +22,7 @@ const GoogleAuth = ({ type = "investor" }) => {
   useEffect(() => {
     ReactGA.initialize(TRACKING_ID);
     const src = "https://accounts.google.com/gsi/client";
-    const id =
-      "1050220367040-pld0tpa1m5bnkni0i19audapqvfavoph.apps.googleusercontent.com";
+    const id = process.env.REACT_APP_GOOGLE_CLIENT_ID;
 
     loadScript(src)
       .then(() => {

@@ -130,7 +130,7 @@ export const LoginInvestor = () => {
                                                                     </div>
                                                                 </div>
                                                             </div>
-                                                            <iframe src="https://accounts.google.com/gsi/button?type=standard&amp;shape=rectangular&amp;text=signin_with&amp;logo_alignment=center&amp;theme=outline&amp;size=large&amp;width=300&amp;client_id=1050220367040-pld0tpa1m5bnkni0i19audapqvfavoph.apps.googleusercontent.com&amp;iframe_id=gsi_967247_262668&amp;as=RUhR4xijbMUTHZ7MvbwgUg" allow="identity-credentials-get" id="gsi_967247_262668" title="Sign in with Google Button" ></iframe>
+                                                            <iframe src={`https://accounts.google.com/gsi/button?type=standard&shape=rectangular&text=signin_with&logo_alignment=center&theme=outline&size=large&width=300&client_id=${process.env.REACT_APP_GOOGLE_CLIENT_ID}&iframe_id=gsi_967247_262668&as=RUhR4xijbMUTHZ7MvbwgUg`} allow="identity-credentials-get" id="gsi_967247_262668" title="Sign in with Google Button" ></iframe>
                                                         </div>
                                                     </div>
                                                 </div>
