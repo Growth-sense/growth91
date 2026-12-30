@@ -3056,7 +3056,7 @@ class Deals extends Component {
                     message.error("You do not have permission to copy deal URLs.");
                     return;
                   }
-                  const linkToCopy = `https://growth91.com${text.page_link}`;
+                  const linkToCopy = `${window.location.origin}${text.page_link}`;
                   navigator.clipboard.writeText(linkToCopy);
                   message.success(`Copied link to clipboard: ${linkToCopy}`);
                 }}

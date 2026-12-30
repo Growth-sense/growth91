@@ -1010,7 +1010,7 @@ class Founders extends Component {
                     console.log(text.investor_id);
                     localStorage.setItem("founder_id", text.investor_id);
                     window.open(
-                      `${process.env.REACT_APP_BASE_URL}founder-dashboard`,
+                      `${window.location.origin}/founder-dashboard`,
                       "_blank"
                     );
                   }}

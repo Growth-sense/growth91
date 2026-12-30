@@ -304,7 +304,7 @@ class InstitutionalReferral extends Component {
     }
     //end id code
     let referralCode = str + "IR" + resultId;
-    let referralLink = "https://growth91.com/Signup?id=" + referralCode;
+    let referralLink = `${window.location.origin}/Signup?id=` + referralCode;
     let params = {
       referral_id: id,
       name: name,

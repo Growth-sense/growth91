@@ -2958,7 +2958,7 @@ class Deals extends Component {
               </Menu.Item>
               <Menu.Item
                 onClick={() => {
-                  const linkToCopy = `https://growth91.com${text.page_link}`;
+                  const linkToCopy = `${window.location.origin}${text.page_link}`;
                   navigator.clipboard.writeText(linkToCopy);
                   message.success(`Copied link to clipboard: ${linkToCopy}`);
                 }}
