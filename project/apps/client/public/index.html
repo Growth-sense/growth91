@@ -19,7 +19,7 @@
         j.async = true;
         j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
         f.parentNode.insertBefore(j, f);
-      })(window, document, "script", "dataLayer", "GTM-K5XDHJL");
+      })(window, document, "script", "dataLayer", "%REACT_APP_GTM_ID%");
     </script>
     <!-- End Google Tag Manager -->
     <!-- start Clarity-->
@@ -28,7 +28,7 @@
           c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
           t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
           y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-      })(window, document, "clarity", "script", "linek0glqo");
+      })(window, document, "clarity", "script", "%REACT_APP_CLARITY_ID%");
   </script>
     <!-- endClarity-->
     <meta charset="utf-8" />
@@ -75,7 +75,7 @@
     <!-- Google tag (gtag.js) -->
     <script
       async
-      src="https://www.googletagmanager.com/gtag/js?id=AW-11313949750"
+      src="https://www.googletagmanager.com/gtag/js?id=%REACT_APP_GA_TRACKING_ID%"
     ></script>
     <meta name="robots" content="index,follow">
 
@@ -86,7 +86,7 @@
       }
       gtag("js", new Date());
 
-      gtag("config", "AW-11313949750");
+      gtag("config", "%REACT_APP_GA_TRACKING_ID%");
     </script>
     <!-- Google tag (gtag.js) -->
     <!-- <script async src="https://www.googletagmanager.com/gtag/js?id=G-015055TRD9"></script>
@@ -307,14 +307,14 @@
     }]
   }
   </script>
-  <script src="https://www.magicpopup.com/embed.js" data-website-key="pf_556fa9b23f3555dcf4bb7fe0682f8488" defer></script>
+  <script src="https://www.magicpopup.com/embed.js" data-website-key="%REACT_APP_MAGICPOPUP_KEY%" defer></script>
   </head>
 
   <body>
     <!-- Google Tag Manager (noscript) -->
     <noscript
       ><iframe
-        src="https://www.googletagmanager.com/ns.html?id=GTM-K5XDHJL"
+        src="https://www.googletagmanager.com/ns.html?id=%REACT_APP_GTM_ID%"
         height="0"
         width="0"
         style="display: none; visibility: hidden"
