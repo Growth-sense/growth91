@@ -2,9 +2,8 @@ import React, { Component } from 'react'
 import { PlusOutlined } from "@ant-design/icons";
 import Bridge from "../../constants/Bridge";
 import moment from "moment";
+import Chart from "react-apexcharts";
 import { Collapse, Input, Select, message, Spin } from "antd";
-const _ApexChart = React.lazy(() => import("react-apexcharts"));
-const Chart = (props) => <React.Suspense fallback={null}><_ApexChart {...props} /></React.Suspense>;
 
 const { Option } = Select;
 const { Panel } = Collapse;
